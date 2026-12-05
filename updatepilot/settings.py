@@ -1,0 +1,68 @@
+"""Persistent application preferences."""
+
+from .database import connection, initialize
+
+DEFAULT_SETTINGS = {
+    "model": "gemma4:latest",
+    "ai_enabled": True,
+}
+
+
+def initialize_settings(db):
+    initialize(db)
+
+    with connection(db) as con:
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS app_settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            )
+        """)
+
+
+def get_settings(db):
+    initialize_settings(db)
+
+    with connection(db) as con:
+        values = dict(con.execute("SELECT key, value FROM app_settings").fetchall())
+
+    return {
+        "model": values.get("model", DEFAULT_SETTINGS["model"]),
+        "ai_enabled": values.get("ai_enabled", "true") == "true",
+    }
+
+
+def save_settings(
+    db,
+    model,
+    ai_enabled,
+    installed_models,
+):
+    if not isinstance(model, str) or not model or len(model) > 256:
+        raise ValueError("Invalid model name.")
+
+    if model not in installed_models:
+        raise ValueError("Model is not locally installed.")
+
+    if type(ai_enabled) is not bool:
+        raise ValueError("Invalid AI preference.")
+
+    initialize_settings(db)
+
+    with connection(db) as con:
+        con.execute("BEGIN IMMEDIATE")
+
+        con.executemany(
+            """
+            INSERT INTO app_settings(key, value)
+            VALUES (?, ?)
+            ON CONFLICT(key)
+            DO UPDATE SET value=excluded.value
+            """,
+            (
+                ("model", model),
+                ("ai_enabled", str(ai_enabled).lower()),
+            ),
+        )
+
+    return get_settings(db)

@@ -1,0 +1,72 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>UpdatePilot AI | Studio M360</title>
+    <link rel="stylesheet" href="/ui/styles.css">
+    <script type="module" src="/ui/app.js"></script>
+</head>
+<body>
+    <section id="login" class="login-screen">
+        <form id="login-form" class="glass login-card">
+            <div class="brand-mark">U</div>
+            <h1>UpdatePilot <em>AI</em></h1>
+            <p>Lokale Sitzung entsperren</p>
+            <label for="token">Sitzungsschlüssel</label>
+            <input id="token" type="password"
+                   required autocomplete="off">
+            <button type="submit" class="primary">
+                Entsperren
+            </button>
+            <p id="login-error" role="alert"></p>
+        </form>
+    </section>
+
+    <div id="shell" class="shell" hidden>
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-mark">U</div>
+                <div>
+                    <strong>UpdatePilot <em>AI</em></strong>
+                    <small>STUDIO M360</small>
+                </div>
+            </div>
+
+            <nav aria-label="Hauptnavigation">
+                <button data-view="dashboard">Dashboard</button>
+                <button data-view="inventory">Software</button>
+                <button data-view="updates">Updates</button>
+                <button data-view="assistant">KI-Assistent</button>
+                <button data-view="exclusions">Ausschlüsse</button>
+                <button data-view="history">Historie</button>
+                <button data-view="system">System Center</button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <small id="app-version">LOCAL FIRST</small>
+                <button id="logout">Abmelden</button>
+            </div>
+        </aside>
+
+        <main>
+            <header class="topbar">
+                <span>SOFTWARE MANAGEMENT</span>
+                <span class="local-indicator">LOKAL</span>
+            </header>
+
+            <div id="notice" role="status"
+                 aria-live="polite"></div>
+
+            <section id="content"
+                     aria-label="Arbeitsbereich"></section>
+
+            <footer>
+                STUDIO M360 &middot; UpdatePilot AI
+            </footer>
+        </main>
+    </div>
+</body>
+</html>

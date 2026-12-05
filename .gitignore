@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+.venv/
+.venv-quality/
+*.pyc
+*.bak
+*.tmp
+backups/
+reports/
+*.db
+*.db-wal
+*.db-shm
