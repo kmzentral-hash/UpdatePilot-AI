@@ -37,12 +37,18 @@ Run:
 
     start.bat
 
-Open:
-
-    http://127.0.0.1:8765
+The browser opens the local address printed in the console.
+The default is `http://127.0.0.1:8765`. If that port is in use,
+the system assigns another free loopback port without disturbing
+the other application. Use `start.bat --no-browser` to skip opening
+the browser and copy the printed address instead.
 
 Use the login token displayed in the local server console.
 Do not share this token.
+
+Use `start.bat --check-only` to verify the existing Python 3.13 environment
+and pinned dependencies without starting the app, installing anything,
+or writing app data. Use `start.bat --help` for the supported options.
 
 ## Technology
 
@@ -76,9 +82,12 @@ software compatibility or successful installation.
 
 ## Project status
 
-Release candidate: v1.0.0-rc1
+Release candidate: v1.0.0-rc2
 
-Production approval is pending final release checks.
+Windows preview for testing; not a production release. The source download
+includes no Python dependencies, model weights, user data or installers.
+Use the pinned requirements with a compatible package index. See the
+[release checklist](docs/RELEASE_CHECKLIST.md) for the open acceptance checks.
 
 ## Documentation
 

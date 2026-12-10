@@ -78,7 +78,16 @@ class SimulationRequest(PackageRequest):
     confirmed: bool
 
 
-def create_app(db: Path = DB_PATH, token: str | None = None):
+def create_app(
+    db: Path = DB_PATH,
+    token: str | None = None,
+    *,
+    adaptive: bool = False,
+    startup_model: str | None = None,
+):
+    def current_settings():
+        return get_settings(db, adaptive=adaptive, startup_model=startup_model)
+
     db = Path(db)
     session_token = token or secrets.token_urlsafe(32)
     operation_lock = Lock()
@@ -277,13 +286,14 @@ def create_app(db: Path = DB_PATH, token: str | None = None):
 
     @app.get("/api/system", dependencies=auth)
     def system_status():
+        settings = current_settings()
         return {
             "application": "UpdatePilot AI",
             "version": __version__,
             "local_only": True,
             "installation_enabled": False,
-            "ollama": health(),
-            "settings": get_settings(db),
+            "ollama": health(settings["model"]),
+            "settings": settings,
             "execution": execution_health(db),
         }
 
@@ -318,7 +328,7 @@ def create_app(db: Path = DB_PATH, token: str | None = None):
                     detail="Unknown target version.",
                 )
 
-            settings = get_settings(db)
+            settings = current_settings()
 
             return review_update(
                 db,
@@ -333,7 +343,7 @@ def create_app(db: Path = DB_PATH, token: str | None = None):
 
     @app.get("/api/settings", dependencies=auth)
     def preferences():
-        return get_settings(db)
+        return current_settings()
 
     @app.get("/api/models", dependencies=auth)
     def models():

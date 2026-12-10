@@ -20,16 +20,17 @@ def initialize_settings(db):
         """)
 
 
-def get_settings(db):
+def get_settings(db, *, adaptive: bool = False, startup_model: str | None = None):
     initialize_settings(db)
 
     with connection(db) as con:
         values = dict(con.execute("SELECT key, value FROM app_settings").fetchall())
 
-    return {
-        "model": values.get("model", DEFAULT_SETTINGS["model"]),
-        "ai_enabled": values.get("ai_enabled", "true") == "true",
-    }
+    model = values.get("model", startup_model or DEFAULT_SETTINGS["model"])
+    ai_enabled = values.get("ai_enabled", "true") == "true"
+    if adaptive and startup_model is None and "model" not in values:
+        ai_enabled = False
+    return {"model": model, "ai_enabled": ai_enabled}
 
 
 def save_settings(

@@ -2,7 +2,7 @@
 
 ## Supported release
 
-v1.0.0-rc1 is a release candidate.
+v1.0.0-rc2 is a release candidate.
 
 ## Security design
 

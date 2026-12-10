@@ -62,20 +62,27 @@ def request(endpoint, payload=None, timeout=180):
         con.close()
 
 
-def health():
+def health(model=MODEL):
     try:
         result = request("/api/tags", timeout=5)
 
+        entries = result.get("models")
+        if not isinstance(entries, list):
+            raise OllamaError("Invalid model listing.")
+
         models = [
-            item.get("name", "")
-            for item in result.get("models", [])
+            item["name"]
+            for item in entries
             if isinstance(item, dict)
+            and isinstance(item.get("name"), str)
+            and not item.get("remote_host")
+            and not item.get("remote_model")
         ]
 
         return {
             "available": True,
-            "model_ready": MODEL in models,
-            "model": MODEL,
+            "model_ready": model in models,
+            "model": model,
             "cloud_required": False,
         }
 
@@ -83,7 +90,7 @@ def health():
         return {
             "available": False,
             "model_ready": False,
-            "model": MODEL,
+            "model": model,
             "cloud_required": False,
         }
 
@@ -116,7 +123,7 @@ def structured_chat(system, prompt, schema, *, model=MODEL):
             raise ValueError("Truncated response.")
 
         if not isinstance(result.get("message"), dict):
-            raise ValueError("Invalid message structure.")
+            raise TypeError("Invalid message structure.")
 
         if result["message"].get("tool_calls"):
             raise ValueError("Unexpected tool call.")
@@ -129,7 +136,7 @@ def structured_chat(system, prompt, schema, *, model=MODEL):
         data = json.loads(content)
 
         if not isinstance(data, dict):
-            raise ValueError("Expected object.")
+            raise TypeError("Expected object.")
 
         return data
 

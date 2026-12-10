@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.0.0-rc2 - Windows release candidate
+
+- The Windows starter supports help, read-only dependency checks and launching
+  without opening a browser. It reserves a different local port if needed.
+- Startup can reuse a compatible local Ollama model without downloading one.
+  Invalid or remote-only model inventories do not indicate local readiness.
+- The release quality gate validates a synthetic database, not the user's
+  working database, and audits the exact pinned dependency versions.
+- Real software installations through the dashboard remain disabled. This is
+  a release candidate, not a production or stable release.
+
 ## v1.0.0-rc1 - Release Candidate
 
 ### Added

@@ -1,12 +1,12 @@
-﻿"""Reproducible release quality gate."""
+"""Reproducible release quality gate."""
 
 import json
 import subprocess
-from datetime import UTC, datetime
-from pathlib import Path
-from importlib.metadata import distributions
 import sys
-
+from datetime import UTC, datetime
+from importlib.metadata import distributions
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports" / "release"
@@ -61,25 +61,24 @@ def license_inventory():
     for package in distributions():
         metadata = package.metadata
 
-        items.append({
-            "name": metadata.get("Name", "Unknown"),
-            "version": package.version,
-            "license_expression": metadata.get(
-                "License-Expression", ""
-            ),
-            "license": metadata.get("License", ""),
-            "classifiers": [
-                value
-                for value in metadata.get_all("Classifier", [])
-                if value.startswith("License ::")
-            ],
-            "license_files": [
-                str(path)
-                for path in package.files or []
-                if "license" in str(path).lower()
-                or "copying" in str(path).lower()
-            ],
-        })
+        items.append(
+            {
+                "name": metadata.get("Name", "Unknown"),
+                "version": package.version,
+                "license_expression": metadata.get("License-Expression", ""),
+                "license": metadata.get("License", ""),
+                "classifiers": [
+                    value
+                    for value in metadata.get_all("Classifier", [])
+                    if value.startswith("License ::")
+                ],
+                "license_files": [
+                    str(path)
+                    for path in package.files or []
+                    if "license" in str(path).lower() or "copying" in str(path).lower()
+                ],
+            }
+        )
 
     items.sort(key=lambda item: item["name"].casefold())
 
@@ -106,22 +105,24 @@ def license_inventory():
 
 
 def database_check():
-    from updatepilot.database import DB_PATH, connection
+    from updatepilot.ai_assistant import initialize_assessments
+    from updatepilot.database import connection, initialize
+    from updatepilot.settings import initialize_settings
+    from updatepilot.update_execution import initialize_execution
 
-    with connection(DB_PATH) as con:
-        integrity = con.execute(
-            "PRAGMA integrity_check"
-        ).fetchall()
+    # Exercise the actual schema without reading or creating a user's workspace.
+    with TemporaryDirectory(prefix="updatepilot-release-gate-") as directory:
+        db = Path(directory) / "synthetic.db"
+        initialize(db)
+        initialize_execution(db)
+        initialize_assessments(db)
+        initialize_settings(db)
 
-        violations = con.execute(
-            "PRAGMA foreign_key_check"
-        ).fetchall()
+        with connection(db) as con:
+            integrity = con.execute("PRAGMA integrity_check").fetchall()
+            violations = con.execute("PRAGMA foreign_key_check").fetchall()
 
-    passed = (
-        len(integrity) == 1
-        and integrity[0][0] == "ok"
-        and not violations
-    )
+    passed = len(integrity) == 1 and integrity[0][0] == "ok" and not violations
 
     results["database_integrity"] = {
         "passed": passed,
@@ -135,53 +136,110 @@ def main():
     if not QUALITY.is_file():
         raise SystemExit("Quality environment missing.")
 
-    check("lint", QUALITY, [
-        "-m", "ruff", "check",
-        "updatepilot", "tests",
-        "--select", "E,F,I,B,UP,SIM",
-    ])
+    check(
+        "lint",
+        QUALITY,
+        [
+            "-m",
+            "ruff",
+            "check",
+            "updatepilot",
+            "tests",
+            "--select",
+            "E,F,I,B,UP,SIM",
+        ],
+    )
 
-    check("format", QUALITY, [
-        "-m", "ruff", "format", "--check",
-        "updatepilot", "tests",
-    ])
+    check(
+        "format",
+        QUALITY,
+        [
+            "-m",
+            "ruff",
+            "format",
+            "--check",
+            "updatepilot",
+            "tests",
+        ],
+    )
 
-    check("typing", QUALITY, [
-        "-m", "mypy", "updatepilot",
-        "--python-executable", str(RUNTIME),
-        "--check-untyped-defs",
-    ])
+    check(
+        "typing",
+        QUALITY,
+        [
+            "-m",
+            "mypy",
+            "updatepilot",
+            "--python-executable",
+            str(RUNTIME),
+            "--check-untyped-defs",
+        ],
+    )
 
-    check("security", QUALITY, [
-        "-m", "bandit", "-r", "updatepilot", "-ll",
-    ])
+    check(
+        "security",
+        QUALITY,
+        [
+            "-m",
+            "bandit",
+            "-r",
+            "updatepilot",
+            "-ll",
+        ],
+    )
 
-    check("dependencies", RUNTIME, [
-        "-m", "pip", "check",
-    ])
+    check(
+        "dependencies",
+        RUNTIME,
+        [
+            "-m",
+            "pip",
+            "check",
+        ],
+    )
 
-    check("dependency_audit", QUALITY, [
-        "-m", "pip_audit",
-        "-r", "requirements.lock.txt",
-    ])
+    check(
+        "dependency_audit",
+        QUALITY,
+        [
+            "-m",
+            "pip_audit",
+            "-r",
+            "requirements.lock.txt",
+            "--no-deps",
+            "--disable-pip",
+        ],
+    )
 
-    check("regression_tests", RUNTIME, [
-        "-m", "unittest", "discover",
-        "-s", "tests", "-v",
-    ])
+    check(
+        "regression_tests",
+        RUNTIME,
+        [
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-v",
+        ],
+    )
 
-    check("compilation", RUNTIME, [
-        "-m", "compileall", "-q",
-        "updatepilot", "tests",
-    ])
+    check(
+        "compilation",
+        RUNTIME,
+        [
+            "-m",
+            "compileall",
+            "-q",
+            "updatepilot",
+            "tests",
+        ],
+    )
 
     database_check()
     license_inventory()
 
-    passed = all(
-        item["passed"]
-        for item in results.values()
-    )
+    passed = all(item["passed"] for item in results.values())
 
     report = {
         "created_at": datetime.now(UTC).isoformat(),

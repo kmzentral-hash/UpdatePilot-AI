@@ -1,5 +1,7 @@
 ﻿[CmdletBinding()]
-param()
+param(
+    [ValidateRange(1, 65535)] [int]$Port = 8765
+)
 
 $ErrorActionPreference = "Stop"
 
@@ -29,7 +31,7 @@ Write-Host "Python runtime: PASS"
 
 try {
     $response = Invoke-RestMethod `
-        -Uri "http://127.0.0.1:8765/api/health" `
+        -Uri "http://127.0.0.1:$Port/api/health" `
         -TimeoutSec 3
 
     if ($response.status -eq "ok") {

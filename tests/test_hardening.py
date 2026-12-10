@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from updatepilot.api import create_app
 from updatepilot.model_service import eligible_model, installed_models
-from updatepilot.ollama_client import OllamaError, structured_chat
+from updatepilot.ollama_client import OllamaError, health, structured_chat
 
 
 class HardeningTests(unittest.TestCase):
@@ -50,6 +50,34 @@ class HardeningTests(unittest.TestCase):
 
         with self.assertRaises(OllamaError):
             structured_chat("System", "Prompt", {})
+
+    @patch("updatepilot.ollama_client.request", return_value={"models": None})
+    def test_system_handles_malformed_model_inventory(self, request):
+        with TemporaryDirectory() as folder:
+            app = create_app(
+                db=Path(folder) / "test.db",
+                token="synthetic-test-token",
+            )
+            with TestClient(app, base_url="http://127.0.0.1") as client:
+                response = client.get(
+                    "/api/system",
+                    headers={"Authorization": "Bearer synthetic-test-token"},
+                )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()["ollama"]["available"])
+        self.assertFalse(response.json()["installation_enabled"])
+        request.assert_called_once_with("/api/tags", timeout=5)
+
+    @patch("updatepilot.ollama_client.request")
+    def test_health_does_not_report_explicit_remote_model_ready(self, request):
+        request.return_value = {
+            "models": [{"name": "gemma4:latest", "remote_model": "remote"}],
+        }
+
+        report = health()
+        self.assertTrue(report["available"])
+        self.assertFalse(report["model_ready"])
 
     def test_unknown_frontend_resource_blocked(self):
         with TemporaryDirectory() as folder:
