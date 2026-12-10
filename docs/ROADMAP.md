@@ -5,8 +5,11 @@ Implemented.
 
 ## M2 - Update engine
 Inventory, discovery, approval, validation and
-simulation implemented.
-Production installation release remains open.
+non-installing simulation implemented. The simulation
+performs a live, read-only target-version preflight;
+it does not install software. Web-based installation
+remains intentionally unavailable pending release
+acceptance and provenance checks.
 
 ## M3 - Local AI
 Assessment and persistent model-specific caching

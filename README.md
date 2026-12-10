@@ -18,7 +18,7 @@ controlled update preparation in one browser dashboard.
 - Package exclusions and audit history
 - Explicit user approval
 - Live target-version validation
-- Non-installing update simulation
+- Non-installing update simulation with a live, read-only WinGet preflight
 - Server-side browser sessions
 - Windows bootstrap and health checks
 - Responsive browser interface
@@ -75,7 +75,8 @@ AI assessments are advisory and do not authorize
 software installations.
 
 Actual installation through the web interface is
-disabled in this release candidate.
+disabled in this release candidate. The simulation performs a live,
+read-only package and target-version check; it never starts an installer.
 
 Simulation results do not prove installer integrity,
 software compatibility or successful installation.

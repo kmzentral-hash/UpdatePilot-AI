@@ -61,5 +61,21 @@ the internet.
 
 ## Execution
 
-The web application supports preparation and simulation.
-Actual installation remains disabled for this candidate.
+The inventory, update scan, settings, exclusions, audit history and AI
+assessment are implemented integrations, not demo data. Inventory reads the
+Windows uninstall registry and WinGet; update discovery uses the
+Microsoft.WinGet.Client PowerShell module. Local Ollama assessments are
+optional: when AI is disabled or unavailable, the application labels its
+rule-based advisory fallback rather than presenting it as an AI result.
+
+The update simulation is also not a simulated package catalog. After explicit
+confirmation, it performs a live, read-only WinGet preflight against the
+selected package and target version. It does not start an installer, and its
+result is not evidence of installer integrity, compatibility or successful
+installation. The temporary approval is revoked after the check.
+
+Actual installation through the web application is intentionally unavailable
+in this release candidate: the API has no installation endpoint, and the UI
+reports installations as locked. Automatic installation is not supported.
+Release of installation functionality remains blocked on the separate
+acceptance and provenance requirements in the release checklist.
